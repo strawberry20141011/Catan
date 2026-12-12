@@ -309,6 +309,7 @@ function botAct(s, pi) {
       return actRoad(s, pi, setupRoad(s, pi));
     case 'roll': {
       const robbed = s.tiles[s.robber].verts.some(vi => { const b = s.verts[vi].building; return b && b.owner === pi; });
+      if (botRevealVP(s, pi)) return true;
       if (robbed && botTryDev(s, pi)) return true;
       return actRoll(s, pi);
     }
@@ -327,8 +328,17 @@ function botAct(s, pi) {
   return false;
 }
 
+// 승리 점수 카드: 쉬움은 바로 내리고, 보통·어려움은 내리면 이길 때만 한꺼번에 내림 (견제 피하기)
+function botRevealVP(s, pi) {
+  if (!canRevealVP(s, pi)) return false;
+  const p = s.players[pi], hold = p.dev.filter(d => d.type === 'vp').length;
+  if (lv(s, pi) === 'easy' || vp(s, pi) + hold >= WIN_VP) return actRevealVP(s, pi);
+  return false;
+}
+
 function botMain(s, pi) {
   const p = s.players[pi];
+  if (botRevealVP(s, pi)) return true;
   if (botTryDev(s, pi)) return true;
   if (p.settlements > 0 && hasRes(p, COST.settlement)) {
     const v = bestSettlement(s, pi);

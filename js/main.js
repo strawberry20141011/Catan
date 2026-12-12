@@ -41,6 +41,7 @@ function applyAction(pi, a) {
     case 'end': return actEndTurn(S, pi);
     case 'buyDev': return actBuyDev(S, pi);
     case 'dev': return actPlayDev(S, pi, a.type, a.arg);
+    case 'revealVP': return actRevealVP(S, pi);
     case 'robber': return actRobber(S, pi, a.tile);
     case 'steal': return actSteal(S, pi, a.victim);
     case 'discard': return actDiscard(S, pi, a.cards || {});
@@ -150,6 +151,7 @@ function onPick(kind, id) {
 }
 
 function onPlayDev(type) {
+  if (type === 'vp') return send({ t: 'revealVP' });
   if (type === 'plenty') return modalPickRes('풍년: 받을 자원 2장', 2, arg => send({ t: 'dev', type, arg }));
   if (type === 'monopoly') return modalPickRes('독점: 가져올 자원 1종', 1, arg => send({ t: 'dev', type, arg }));
   send({ t: 'dev', type });

@@ -3,7 +3,7 @@ var DEV_KO = { knight: '기사', vp: '승리 점수', road: '도로 건설', ple
 var DEV_ICON = { knight: '⚔️', vp: '⭐', road: '🛤️', plenty: '🌈', monopoly: '💰' };
 var DEV_DESC = {
   knight: '도둑을 옮기고 카드 1장을 훔칩니다',
-  vp: '가지고만 있어도 1점 (다른 사람에게 안 보임)',
+  vp: '내 차례에 내리면 1점 (내리기 전에는 점수가 아니고 남에게 안 보임)',
   road: '도로 2개를 무료로 짓습니다',
   plenty: '은행에서 원하는 자원 2장을 받습니다',
   monopoly: '자원 1종을 골라 다른 사람이 가진 것을 전부 가져옵니다'
@@ -23,6 +23,21 @@ function actBuyDev(s, pi) {
   const type = s.devDeck.pop();
   p.dev.push({ type, turn: s.turn });
   log(s, `${p.name}: 🃏 발전 카드 구입`);
+  checkWin(s);
+  return true;
+}
+
+// 승리 점수 카드 내리기: 내 차례(주사위 전·후)라면 언제든, 산 턴에도, 몇 장이든 가능
+function canRevealVP(s, pi) {
+  return s.cur === pi && (s.phase === 'roll' || s.phase === 'main') && !s.offer && s.players[pi].dev.some(d => d.type === 'vp');
+}
+
+function actRevealVP(s, pi) {
+  if (!canRevealVP(s, pi)) return false;
+  const p = s.players[pi];
+  p.dev.splice(p.dev.findIndex(d => d.type === 'vp'), 1);
+  p.vpShown = (p.vpShown || 0) + 1;
+  log(s, `${p.name}: ⭐ 승리 점수 카드를 내림! (+1점)`);
   checkWin(s);
   return true;
 }

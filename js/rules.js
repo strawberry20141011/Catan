@@ -21,7 +21,7 @@ function newGame(opts) {
     players: opts.players.map((p, i) => ({
       id: i, name: p.name, isBot: p.isBot, level: p.level || 'normal', color: PLAYER_COLORS[i],
       hand: { wood: 0, brick: 0, sheep: 0, wheat: 0, ore: 0 },
-      dev: [], knights: 0, roads: 15, settlements: 5, cities: 4, roadLen: 0
+      dev: [], knights: 0, vpShown: 0, roads: 15, settlements: 5, cities: 4, roadLen: 0
     })),
     bank: { wood: 19, brick: 19, sheep: 19, wheat: 19, ore: 19 },
     devDeck: makeDevDeck(rnd),
@@ -142,7 +142,8 @@ function vp(s, pi, hidden) {
   }
   if (s.longest === pi) v += 2;
   if (s.army === pi) v += 2;
-  if (hidden !== false) v += s.players[pi].dev.filter(d => d.type === 'vp').length;
+  // 승리 점수 카드는 직접 내린(공개한) 것만 점수가 됨
+  v += s.players[pi].vpShown || 0;
   return v;
 }
 

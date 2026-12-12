@@ -5,11 +5,11 @@ function renderPanel() {
   if (!S) return;
   const me = S.players[MY];
   $('players').innerHTML = S.players.map(p => {
-    const v = vp(S, p.id, p.id === MY || S.phase === 'gameover');
+    const v = vp(S, p.id);
     const badges = [S.longest === p.id ? '🛣️최장' : '', S.army === p.id ? '⚔️최대' : '', p.away ? '🔌끊김' : ''].filter(Boolean).join(' ');
     return `<div class="pl ${S.cur === p.id ? 'cur' : ''}" style="border-color:${p.color}">
       <div class="nm"><span>${esc(p.name)}${p.id === MY && NET.mode !== 'local' ? ' (나)' : ''}${p.isBot && !p.away ? `<small> · ${LEVEL_KO[p.level] || '보통'}</small>` : ''}</span><span class="vp">${v}점</span></div>
-      <div>🂠${handCount(p)} 🃏${p.dev.length} ⚔️${p.knights} 🛣️${p.roadLen}</div>
+      <div>🂠${handCount(p)} 🃏${p.dev.length} ⚔️${p.knights} 🛣️${p.roadLen}${p.vpShown ? ' ⭐' + p.vpShown : ''}</div>
       <div class="badges">${badges || '&nbsp;'}</div></div>`;
   }).join('');
 
@@ -27,7 +27,7 @@ function renderPanel() {
   $('devs').innerHTML = Object.keys(counts).map(k => {
     const type = k.replace('_new', ''), fresh = k.endsWith('_new');
     // 승리 점수 카드는 쓰는 카드가 아니라 가지고 있으면 자동으로 1점
-    if (type === 'vp') return `<span class="dev vp" title="${DEV_DESC.vp}">${DEV_ICON.vp} ${DEV_KO.vp}×${counts[k]} = 자동 +${counts[k]}점</span>`;
+    if (type === 'vp') return `<button class="dev vp" data-dev="vp" ${canRevealVP(S, MY) ? '' : 'disabled'} title="${DEV_DESC.vp}">${DEV_ICON.vp} ${DEV_KO.vp}×${counts[k]} 내리기 (+1점)</button>`;
     const can = !fresh && playableDev(S, MY, type) && !S.offer;
     return `<button class="dev ${fresh ? 'new' : ''}" data-dev="${type}" ${can ? '' : 'disabled'} title="${DEV_DESC[type]}">${DEV_ICON[type]} ${DEV_KO[type]}×${counts[k]}${fresh ? ' (다음 턴)' : ''}</button>`;
   }).join('');
@@ -236,7 +236,7 @@ function modalTrade(tab) {
 
 function modalGameOver() {
   const rows = S.players.slice().sort((a, b) => vp(S, b.id) - vp(S, a.id)).map(p =>
-    `<tr><td style="color:${p.color === '#f2f2f2' ? '#777' : p.color};font-weight:700">${esc(p.name)}</td><td>${vp(S, p.id)}점</td><td>⭐${p.dev.filter(d => d.type === 'vp').length}</td></tr>`).join('');
+    `<tr><td style="color:${p.color === '#f2f2f2' ? '#777' : p.color};font-weight:700">${esc(p.name)}</td><td>${vp(S, p.id)}점</td><td>⭐내림 ${p.vpShown || 0} · 안 내림 ${p.dev.filter(d => d.type === 'vp').length}</td></tr>`).join('');
   const again = NET.mode === 'client' ? '<div>방장이 다시 시작하면 대기실로 돌아갑니다.</div>' : '<button class="primary" id="again">다시 하기</button>';
   openModal(`<h2>🏆 ${esc(S.players[S.winner].name)} 승리!</h2>
     <table style="width:100%;font-size:17px">${rows}</table>
