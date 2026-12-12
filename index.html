@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>섬의 개척자</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app">
+    <div id="boardWrap"><canvas id="board"></canvas><div id="hint"></div></div>
+    <aside id="side">
+      <div id="players"></div>
+      <div id="turnInfo"></div>
+      <div id="hand"></div>
+      <div id="devs"></div>
+      <div id="actions">
+        <button id="bRoll" class="primary">🎲 주사위</button>
+        <button id="bRoad">🛤️ 도로<small>🌲🧱</small></button>
+        <button id="bSettle">🏠 개척지<small>🌲🧱🐑🌾</small></button>
+        <button id="bCity">🏰 도시<small>🌾🌾⛰️⛰️⛰️</small></button>
+        <button id="bDev">🃏 발전 카드<small>🐑🌾⛰️</small></button>
+        <button id="bTrade">🤝 거래</button>
+        <button id="bEnd" class="primary">턴 끝</button>
+      </div>
+      <div id="log"></div>
+    </aside>
+  </div>
+
+  <div id="modal" class="hidden"><div id="modalBox"></div></div>
+
+  <div id="toast"></div>
+
+  <div id="title" class="screen">
+    <h1>섬의 개척자</h1>
+    <p>자원을 모아 도로·개척지·도시를 짓고<br>먼저 <b>10점</b>을 내면 승리!</p>
+    <div class="row"><span>봇 속도</span>
+      <button data-speed="900">느림</button>
+      <button data-speed="500" class="on">보통</button>
+      <button data-speed="200">빠름</button>
+    </div>
+    <button id="localBtn" class="big">🤖 혼자 하기 (봇과)</button>
+    <div class="online">
+      <div class="lbl2">👥 친구와 온라인 대전</div>
+      <input id="nameIn" maxlength="8" placeholder="내 이름">
+      <button id="hostBtn" class="mid">방 만들기</button>
+      <div class="row"><input id="codeIn" maxlength="4" placeholder="방 코드" style="width:110px;text-transform:uppercase"><button id="joinBtn" class="mid">방 들어가기</button></div>
+    </div>
+    <div id="titleMsg" class="tmsg"></div>
+    <div class="howto">
+      개척지 1점 · 도시 2점 · 최장 교역로 2점 · 최대 기사단 2점 · 승리 점수 카드 1점<br>
+      7이 나오면 카드 8장 이상은 절반 버리고, 도둑을 옮겨 1장 훔칩니다.
+    </div>
+  </div>
+
+  <div id="lobby" class="screen hidden">
+    <h2>대기실</h2>
+    <div>방 코드</div>
+    <div id="lobbyCode" class="code"></div>
+    <div class="invite">친구에게 방 코드나 이 주소를 보내세요<br><span id="lobbyLink"></span> <button id="lobbyCopy">복사</button></div>
+    <div id="lobbySeats"></div>
+    <button id="lobbyStart" class="big">게임 시작</button>
+    <div id="lobbyWait">방장이 시작하기를 기다리는 중…</div>
+    <div id="lobbyMsg" class="tmsg"></div>
+    <button id="lobbyLeave">나가기</button>
+  </div>
+
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="js/board.js"></script>
+  <script src="js/rules.js"></script>
+  <script src="js/cards.js"></script>
+  <script src="js/bot.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/panel.js"></script>
+  <script src="js/net.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
