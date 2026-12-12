@@ -3,13 +3,14 @@
 var S = null, MY = 0, SPEED = 500;
 var ui = { mode: null, modalKey: null, tradeTab: 'bank', tradeWho: null, tradeDirty: false, lastToast: 0 };
 var botTimer = null, botActs = 0, botTurn = -1;
+var LOCAL_LEVELS = ['normal', 'normal', 'normal']; // 혼자 하기 봇 레벨
 
 function startLocal() {
   NET.mode = 'local';
   MY = 0;
   beginGame([
-    { name: '나', isBot: false }, { name: '봇 1', isBot: true },
-    { name: '봇 2', isBot: true }, { name: '봇 3', isBot: true }
+    { name: '나', isBot: false },
+    ...LOCAL_LEVELS.map((level, i) => ({ name: '봇 ' + (i + 1), isBot: true, level }))
   ]);
 }
 

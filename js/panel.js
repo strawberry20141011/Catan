@@ -8,7 +8,7 @@ function renderPanel() {
     const v = vp(S, p.id, p.id === MY || S.phase === 'gameover');
     const badges = [S.longest === p.id ? '🛣️최장' : '', S.army === p.id ? '⚔️최대' : '', p.away ? '🔌끊김' : ''].filter(Boolean).join(' ');
     return `<div class="pl ${S.cur === p.id ? 'cur' : ''}" style="border-color:${p.color}">
-      <div class="nm"><span>${esc(p.name)}${p.id === MY && NET.mode !== 'local' ? ' (나)' : ''}</span><span class="vp">${v}점</span></div>
+      <div class="nm"><span>${esc(p.name)}${p.id === MY && NET.mode !== 'local' ? ' (나)' : ''}${p.isBot && !p.away ? `<small> · ${LEVEL_KO[p.level] || '보통'}</small>` : ''}</span><span class="vp">${v}점</span></div>
       <div>🂠${handCount(p)} 🃏${p.dev.length} ⚔️${p.knights} 🛣️${p.roadLen}</div>
       <div class="badges">${badges || '&nbsp;'}</div></div>`;
   }).join('');
@@ -257,6 +257,17 @@ function titleInit() {
     SPEED = +b.dataset.speed;
     document.querySelectorAll('[data-speed]').forEach(x => x.classList.toggle('on', x === b));
   });
+  try { const l = JSON.parse(localStorage.getItem('settlersLevels')); if (Array.isArray(l) && l.length === 3) LOCAL_LEVELS = l; } catch (e) { }
+  const drawLevels = () => {
+    $('botLevels').innerHTML = LOCAL_LEVELS.map((cur, i) => `<div class="row"><span style="width:44px">봇 ${i + 1}</span>${['easy', 'normal', 'hard'].map(v =>
+      `<button data-bot="${i}" data-lv="${v}" class="${cur === v ? 'on' : ''}">${LEVEL_KO[v]}</button>`).join('')}</div>`).join('');
+    document.querySelectorAll('[data-bot]').forEach(b => b.onclick = () => {
+      LOCAL_LEVELS[+b.dataset.bot] = b.dataset.lv;
+      try { localStorage.setItem('settlersLevels', JSON.stringify(LOCAL_LEVELS)); } catch (e) { }
+      drawLevels();
+    });
+  };
+  drawLevels();
   $('localBtn').onclick = startLocal;
   $('hostBtn').onclick = () => netHost(saveName());
   $('joinBtn').onclick = () => netJoin(saveName(), $('codeIn').value);
@@ -275,11 +286,14 @@ function renderLobby() {
   $('lobbySeats').innerHTML = NET.seats.map((s, i) => {
     let body;
     if (s.kind === 'human') body = `🙂 ${esc(s.name)}${i === 0 ? ' <small>(방장)</small>' : ''}${(host ? s.me : s.name === NET.myName) ? ' <small>(나)</small>' : ''}`;
-    else if (host) body = `<button data-seat="${i}" class="${s.kind === 'bot' ? 'on' : ''}">${s.kind === 'bot' ? '🤖 봇' : '— 비움'}</button> <small>눌러서 바꾸기</small>`;
-    else body = s.kind === 'bot' ? '🤖 봇' : '— 비움 (친구를 기다리는 중)';
+    else if (host) body = `<span class="lv">${['empty', 'easy', 'normal', 'hard'].map(v => {
+      const on = v === 'empty' ? s.kind === 'empty' : s.kind === 'bot' && s.level === v;
+      return `<button data-seat="${i}" data-lv="${v}" class="${on ? 'on' : ''}">${v === 'empty' ? '비움' : '🤖 ' + LEVEL_KO[v]}</button>`;
+    }).join('')}</span>`;
+    else body = s.kind === 'bot' ? `🤖 봇 · ${LEVEL_KO[s.level] || '보통'}` : '— 비움 (친구를 기다리는 중)';
     return `<div class="seat" style="border-color:${PLAYER_COLORS[i]}"><b>${i + 1}</b> ${body}</div>`;
   }).join('');
-  document.querySelectorAll('[data-seat]').forEach(b => b.onclick = () => hostToggleSeat(+b.dataset.seat));
+  document.querySelectorAll('[data-seat]').forEach(b => b.onclick = () => hostSetSeat(+b.dataset.seat, b.dataset.lv));
   $('lobbyStart').classList.toggle('hidden', !host);
   $('lobbyWait').classList.toggle('hidden', host);
   const link = location.href.split('#')[0] + '#' + NET.code;

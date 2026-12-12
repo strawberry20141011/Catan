@@ -54,7 +54,7 @@ function peerErrorText(e) {
 function netHost(name) {
   if (typeof Peer === 'undefined') return titleMsg('연결 프로그램을 불러오지 못했어요. 인터넷을 확인하세요.');
   NET.mode = 'host'; NET.myName = cleanName(name);
-  NET.seats = [{ kind: 'human', name: NET.myName, me: true }, { kind: 'bot' }, { kind: 'bot' }, { kind: 'bot' }];
+  NET.seats = [{ kind: 'human', name: NET.myName, me: true }, { kind: 'bot', level: 'normal' }, { kind: 'bot', level: 'normal' }, { kind: 'bot', level: 'normal' }];
   titleMsg('방을 만드는 중…');
   const tryOpen = () => {
     NET.code = genCode();
@@ -144,7 +144,7 @@ function hostOnClose(conn) {
   delete NET.conns[conn.peer];
   const seat = NET.seats.find(s => s.conn === conn.peer);
   if (!S) {
-    if (seat) { seat.kind = 'bot'; delete seat.name; delete seat.conn; }
+    if (seat) { seat.kind = 'bot'; seat.level = 'normal'; delete seat.name; delete seat.conn; }
     lobbyChanged();
     return;
   }
@@ -161,7 +161,7 @@ function hostOnClose(conn) {
 }
 
 function lobbySeatsPublic() {
-  return NET.seats.map(s => ({ kind: s.kind, name: s.name || '', me: !!s.me }));
+  return NET.seats.map(s => ({ kind: s.kind, name: s.name || '', me: !!s.me, level: s.level || 'normal' }));
 }
 
 function lobbyChanged() {
@@ -170,10 +170,12 @@ function lobbyChanged() {
   renderLobby();
 }
 
-function hostToggleSeat(i) {
+// 빈자리 설정: empty(비움) 또는 봇 레벨(easy/normal/hard)
+function hostSetSeat(i, v) {
   const s = NET.seats[i];
   if (NET.mode !== 'host' || S || i === 0 || s.kind === 'human') return;
-  s.kind = s.kind === 'bot' ? 'empty' : 'bot';
+  if (v === 'empty') s.kind = 'empty';
+  else { s.kind = 'bot'; s.level = v; }
   lobbyChanged();
 }
 
@@ -181,7 +183,7 @@ function hostStart() {
   const list = NET.seats.filter(s => s.kind !== 'empty');
   if (list.length < 2) return lobbyMsg('2명 이상(봇 포함)이어야 시작할 수 있어요.');
   let k = 1;
-  const players = list.map(s => s.kind === 'bot' ? { name: '봇 ' + (k++), isBot: true } : { name: s.name, isBot: false });
+  const players = list.map(s => s.kind === 'bot' ? { name: '봇 ' + (k++), isBot: true, level: s.level || 'normal' } : { name: s.name, isBot: false });
   NET.seatOf = {};
   list.forEach((s, i) => { if (s.conn) NET.seatOf[s.conn] = i; if (s.me) MY = i; });
   beginGame(players);
@@ -189,7 +191,7 @@ function hostStart() {
 
 function netBackToLobby() {
   S = null; clearTimeout(botTimer);
-  for (const s of NET.seats) if (s.kind === 'human' && !s.me && !s.conn) { s.kind = 'bot'; delete s.name; }
+  for (const s of NET.seats) if (s.kind === 'human' && !s.me && !s.conn) { s.kind = 'bot'; s.level = 'normal'; delete s.name; }
   showScreen('lobby');
   lobbyChanged();
 }

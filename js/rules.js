@@ -19,7 +19,7 @@ function newGame(opts) {
   const s = {
     rnd, tiles: b.tiles, verts: b.verts, edges: b.edges, ports: b.ports, robber: b.robber,
     players: opts.players.map((p, i) => ({
-      id: i, name: p.name, isBot: p.isBot, color: PLAYER_COLORS[i],
+      id: i, name: p.name, isBot: p.isBot, level: p.level || 'normal', color: PLAYER_COLORS[i],
       hand: { wood: 0, brick: 0, sheep: 0, wheat: 0, ore: 0 },
       dev: [], knights: 0, roads: 15, settlements: 5, cities: 4, roadLen: 0
     })),

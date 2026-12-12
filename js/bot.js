@@ -1,5 +1,14 @@
 // 봇: 자리 평가, 건설 우선순위, 거래, 도둑, 발전 카드
 var RES_W = { wood: 1, brick: 1, sheep: 0.8, wheat: 1.1, ore: 1.05 };
+var LEVEL_KO = { easy: '쉬움', normal: '보통', hard: '어려움' };
+function lv(s, pi) { return s.players[pi].level || 'normal'; }
+
+// 섬 전체에서 그 자원이 얼마나 귀한지 (어려움 봇이 씀)
+function scarcity(s, res) {
+  let tot = 0, all = 0;
+  for (const t of s.tiles) if (t.res !== 'desert') { all += pips(t.num); if (t.res === res) tot += pips(t.num); }
+  return Math.min(1.5, Math.max(0.75, (all / 5) / Math.max(1, tot)));
+}
 
 function production(s, pi) {
   const prod = { wood: 0, brick: 0, sheep: 0, wheat: 0, ore: 0 };
@@ -14,18 +23,21 @@ function production(s, pi) {
 }
 
 function vertexValue(s, vi, pi) {
-  const v = s.verts[vi], prod = production(s, pi);
+  const v = s.verts[vi], prod = production(s, pi), hard = lv(s, pi) === 'hard';
   let val = 0;
   const kinds = new Set();
   for (const ti of v.tiles) {
     const t = s.tiles[ti];
     if (t.res === 'desert') continue;
     const lack = prod[t.res] < 3 ? 1.4 : 1;
-    val += pips(t.num) * RES_W[t.res] * lack;
+    val += pips(t.num) * RES_W[t.res] * lack * (hard ? scarcity(s, t.res) : 1) * (hard && ti === s.robber ? 0.6 : 1);
     kinds.add(t.res);
   }
-  val += kinds.size * 0.8;
-  if (v.port) val += v.port === 'any' ? 1 : (prod[v.port] >= 4 ? 2 : 0.6);
+  val += kinds.size * (hard ? 1.2 : 0.8);
+  if (v.port) {
+    if (hard) val += v.port === 'any' ? 1.5 : (prod[v.port] >= 4 ? 3 : 0.8);
+    else val += v.port === 'any' ? 1 : (prod[v.port] >= 4 ? 2 : 0.6);
+  }
   return val;
 }
 
@@ -84,12 +96,11 @@ function bestRoad(s, pi) {
 }
 
 function bestSettlement(s, pi) {
-  let best = null, bv = -1;
-  for (const vi of validSettlements(s, pi)) {
-    const v = vertexValue(s, vi, pi);
-    if (v > bv) { bv = v; best = vi; }
-  }
-  return best;
+  const list = validSettlements(s, pi).map(vi => [vi, vertexValue(s, vi, pi)]).sort((a, b) => b[1] - a[1]);
+  if (!list.length) return null;
+  // 쉬움: 좋은 자리 절반 중 아무 데나
+  if (lv(s, pi) === 'easy') return list[Math.floor(s.rnd() * Math.max(1, Math.ceil(list.length / 2)))][0];
+  return list[0][0];
 }
 
 function bestCity(s, pi) {
@@ -116,6 +127,9 @@ function setupRoad(s, pi) {
 }
 
 function bestRobberTile(s, pi) {
+  const level = lv(s, pi);
+  let leader = -1, lvp = -1;
+  for (const o of s.players) if (o.id !== pi && vp(s, o.id, false) > lvp) { lvp = vp(s, o.id, false); leader = o.id; }
   let best = null, bv = -Infinity;
   for (const t of s.tiles) {
     if (t.id === s.robber) continue;
@@ -124,11 +138,13 @@ function bestRobberTile(s, pi) {
       const b = s.verts[vi].building;
       if (!b) continue;
       if (b.owner === pi) { mine = true; continue; }
-      v += (b.type === 'city' ? 2 : 1) * pips(t.num) * (1 + vp(s, b.owner, false) / 4);
+      const w = (b.type === 'city' ? 2 : 1) * pips(t.num);
+      if (level === 'hard') v += w * (b.owner === leader ? 3 : 0.5) * (1 + vp(s, b.owner, false) / 3);
+      else v += w * (1 + vp(s, b.owner, false) / 4);
       if (handCount(s.players[b.owner]) > 0) v += 1;
     }
     if (mine) v -= 100;
-    v += s.rnd() * 0.3;
+    v += s.rnd() * (level === 'easy' ? 20 : 0.3);
     if (v > bv) { bv = v; best = t.id; }
   }
   return best;
@@ -159,12 +175,13 @@ function missing(p, cost) {
 function botAcceptsTrade(s, pi, receive, give, fromPi) {
   const p = s.players[pi];
   if (!hasRes(p, give)) return false;
-  if (fromPi !== undefined && vp(s, fromPi, false) >= 8) return false;
+  const level = lv(s, pi);
+  if (fromPi !== undefined && vp(s, fromPi, false) >= (level === 'hard' ? 7 : level === 'easy' ? 9 : 8)) return false;
   const need = goalNeeds(s, pi);
   let gain = 0, loss = 0;
   for (const r in receive) for (let i = 0; i < receive[r]; i++) gain += p.hand[r] + i < (need[r] || 0) ? 2 : 0.8;
   for (const r in give) for (let i = 0; i < give[r]; i++) loss += p.hand[r] - i - 1 < (need[r] || 0) ? 2.2 : (p.hand[r] - i > 2 ? 0.6 : 1);
-  return gain > loss + 0.1;
+  return gain > loss + (level === 'hard' ? 0.6 : level === 'easy' ? -0.4 : 0.1);
 }
 
 // 남는 자원 목록 (많이 남는 순)
@@ -178,7 +195,8 @@ function botMakeOffer(s, pi) {
   if (s.botOffers >= 2) return false;
   const humans = s.players.filter(x => !x.isBot && x.id !== pi && vp(s, x.id, false) < 8);
   if (!humans.length) return false;
-  if (s.rnd() < 0.1) { s.botOffers = 2; return false; }
+  const easy = lv(s, pi) === 'easy';
+  if (s.rnd() < (easy ? 0.7 : 0.1)) { s.botOffers = 2; return false; }
   const p = s.players[pi], cost = goalNeeds(s, pi);
   const wants = shuffle(Object.keys(missing(p, cost)), s.rnd);
   for (const want of wants) {
@@ -189,7 +207,7 @@ function botMakeOffer(s, pi) {
     const cands = [];
     for (const [give, extra] of sur)
       for (const h of targets) {
-        const n = extra >= 2 && (s.botOffers === 1 || extra >= 3) ? 2 : 1;
+        const n = !easy && extra >= 2 && (s.botOffers === 1 || extra >= 3) ? 2 : 1;
         if (s.lastOfferKey !== [pi, h.id, give, n, want].join()) cands.push([give, n, h.id]);
       }
     if (!cands.length) continue;
@@ -206,7 +224,7 @@ function botMakeOffer(s, pi) {
 
 // 봇 ↔ 봇 거래: 한 턴 최대 2번
 function botTradeBots(s, pi) {
-  if (s.botTrades >= 2) return false;
+  if (s.botTrades >= (lv(s, pi) === 'easy' ? 1 : 2)) return false;
   const p = s.players[pi], cost = goalNeeds(s, pi);
   for (const want of Object.keys(missing(p, cost))) {
     for (const o of s.players) {
@@ -228,11 +246,22 @@ function botBankTrade(s, pi, cost) {
   const p = s.players[pi], m = missing(p, cost);
   const want = Object.keys(m).find(r => s.bank[r] > 0);
   if (!want) return false;
-  for (const r of RES) {
-    if (r === want) continue;
-    const r_ = ratio(s, pi, r);
-    if (p.hand[r] - (cost[r] || 0) >= r_) return actBankTrade(s, pi, r, want);
+  const easy = lv(s, pi) === 'easy';
+  // 어려움: 비율이 좋은(항구) 자원부터
+  const order = RES.filter(r => r !== want).sort((a, b) => ratio(s, pi, a) - ratio(s, pi, b) || p.hand[b] - p.hand[a]);
+  for (const r of order) {
+    const r_ = easy ? 4 : ratio(s, pi, r);
+    if (p.hand[r] - (cost[r] || 0) >= r_ + (easy ? 2 : 0)) return actBankTrade(s, pi, r, want);
   }
+  return false;
+}
+
+// 어려움: 턴을 끝내기 전에 8장 이상이면 남는 걸 써서 7이 나와도 덜 버리게
+function botSpendExtra(s, pi) {
+  const p = s.players[pi];
+  if (handCount(p) <= 7) return false;
+  if (s.devDeck.length && hasRes(p, COST.dev) && actBuyDev(s, pi)) return true;
+  for (const g of ['city', 'settlement', 'dev', 'road']) if (botBankTrade(s, pi, COST[g])) return true;
   return false;
 }
 
@@ -240,7 +269,16 @@ function botTryDev(s, pi) {
   const p = s.players[pi];
   if (s.devPlayed) return false;
   const robbed = s.tiles[s.robber].verts.some(vi => { const b = s.verts[vi].building; return b && b.owner === pi; });
-  if (playableDev(s, pi, 'knight') && (robbed || p.knights + 1 > s.armySize || s.rnd() < 0.3)) return actPlayDev(s, pi, 'knight');
+  const level = lv(s, pi);
+  if (playableDev(s, pi, 'knight')) {
+    let play;
+    if (level === 'easy') play = robbed;
+    else if (level === 'hard') {
+      const rival = Math.max(...s.players.filter(o => o.id !== pi).map(o => o.knights));
+      play = robbed || (s.army !== pi && p.knights + 1 > s.armySize) || (s.army === pi && rival >= p.knights - 1) || s.rnd() < 0.15;
+    } else play = robbed || p.knights + 1 > s.armySize || s.rnd() < 0.3;
+    if (play) return actPlayDev(s, pi, 'knight');
+  }
   if (s.phase !== 'main') return false;
   const cost = goalNeeds(s, pi), m = missing(p, cost);
   const mk = Object.keys(m);
@@ -251,7 +289,7 @@ function botTryDev(s, pi) {
     while (pick.length < 2) pick.push(mk[0]);
     if (actPlayDev(s, pi, 'plenty', pick)) return true;
   }
-  if (playableDev(s, pi, 'monopoly') && mk.length) {
+  if (playableDev(s, pi, 'monopoly') && mk.length && level !== 'easy') {
     let br = null, bn = 2;
     for (const r of RES) {
       const n = s.players.reduce((a, o) => a + (o.id === pi ? 0 : o.hand[r]), 0);
@@ -300,8 +338,9 @@ function botMain(s, pi) {
     const v = bestCity(s, pi);
     if (v !== null && actCity(s, pi, v)) return true;
   }
-  const goal = botGoal(s, pi);
-  if (p.roads > 0 && hasRes(p, COST.road) && (goal === 'road' || (goal !== 'settlement' && p.roads > 9 && s.rnd() < 0.3))) {
+  const goal = botGoal(s, pi), level = lv(s, pi);
+  const roadOk = goal === 'road' || (level === 'easy' ? s.rnd() < 0.5 : goal !== 'settlement' && p.roads > 9 && s.rnd() < (level === 'hard' ? 0.15 : 0.3));
+  if (p.roads > 0 && hasRes(p, COST.road) && roadOk) {
     const e = bestRoad(s, pi);
     if (e !== null && actRoad(s, pi, e)) return true;
   }
@@ -311,5 +350,6 @@ function botMain(s, pi) {
   if (goal && botTradeBots(s, pi)) return true;
   if (goal && botMakeOffer(s, pi)) return true;
   if (goal && botBankTrade(s, pi, COST[goal])) return true;
+  if (level === 'hard' && botSpendExtra(s, pi)) return true;
   return actEndTurn(s, pi);
 }
