@@ -21,11 +21,13 @@ function renderPanel() {
 
   const counts = {};
   for (const c of me.dev) {
-    const k = c.type + (c.turn < S.turn ? '' : '_new');
+    const k = c.type + (c.type === 'vp' || c.turn < S.turn ? '' : '_new');
     counts[k] = (counts[k] || 0) + 1;
   }
   $('devs').innerHTML = Object.keys(counts).map(k => {
     const type = k.replace('_new', ''), fresh = k.endsWith('_new');
+    // 승리 점수 카드는 쓰는 카드가 아니라 가지고 있으면 자동으로 1점
+    if (type === 'vp') return `<span class="dev vp" title="${DEV_DESC.vp}">${DEV_ICON.vp} ${DEV_KO.vp}×${counts[k]} = 자동 +${counts[k]}점</span>`;
     const can = !fresh && playableDev(S, MY, type) && !S.offer;
     return `<button class="dev ${fresh ? 'new' : ''}" data-dev="${type}" ${can ? '' : 'disabled'} title="${DEV_DESC[type]}">${DEV_ICON[type]} ${DEV_KO[type]}×${counts[k]}${fresh ? ' (다음 턴)' : ''}</button>`;
   }).join('');

@@ -99,3 +99,4 @@ button.on { background: #f0b53c; outline: 2px solid #fff; }
 #botLevels button, .seat .lv button { padding: 5px 12px; }
 .seat .lv { display: flex; gap: 4px; flex-wrap: wrap; }
 .pl small { font-weight: 400; color: #cfc4ad; }
+.dev.vp { background: #c9962a; color: #2a2018; font-weight: 700; }
