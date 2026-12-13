@@ -258,6 +258,8 @@ function actRoll(s, pi, forced) {
   const d1 = forced ? forced[0] : 1 + Math.floor(s.rnd() * 6);
   const d2 = forced ? forced[1] : 1 + Math.floor(s.rnd() * 6);
   s.dice = [d1, d2];
+  s.lastRoll = { who: pi, d: [d1, d2] }; // 턴이 끝나도 남겨 두는 마지막 주사위
+  s.rollN = (s.rollN || 0) + 1;
   const sum = d1 + d2;
   log(s, `${pname(s, pi)}: 🎲 ${d1}+${d2} = ${sum}`);
   if (sum === 7) {

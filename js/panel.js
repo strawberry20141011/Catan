@@ -14,8 +14,10 @@ function renderPanel() {
       <div class="badges">${badges || '&nbsp;'}</div></div>`;
   }).join('');
 
-  const d = S.dice, seven = d && d[0] + d[1] === 7;
-  $('turnInfo').innerHTML = (d ? `<span class="die ${seven ? 'red' : ''}">${d[0]}</span><span class="die ${seven ? 'red' : ''}">${d[1]}</span>` : '')
+  // 마지막 주사위는 다음 사람이 굴릴 때까지 누가 굴렸는지와 함께 계속 보여 줌
+  const lr = S.lastRoll, d = lr && lr.d, seven = d && d[0] + d[1] === 7;
+  $('turnInfo').innerHTML = (d ? `<span class="die ${seven ? 'red' : ''}">${d[0]}</span><span class="die ${seven ? 'red' : ''}">${d[1]}</span>
+    <span class="rollby"><b>${d[0] + d[1]}</b><small>${esc(pname(S, lr.who))}</small></span>` : '')
     + `<span>${esc(phaseText())}</span>`;
 
   $('hand').innerHTML = RES.map(r => `<div class="card ${me.hand[r] ? '' : 'zero'}"><div class="ic">${RES_ICON[r]}</div><div class="n">${me.hand[r]}</div><div style="font-size:11px">${RES_KO[r]}</div></div>`).join('');

@@ -24,7 +24,7 @@ function sx(x) { return view.ox + x * view.scale; }
 function sy(y) { return view.oy + y * view.scale; }
 
 function frame(t) {
-  if (S) drawBoard(t / 1000);
+  if (S) { drawBoard(t / 1000); drawRollPopup(t); }
   requestAnimationFrame(frame);
 }
 
@@ -60,7 +60,7 @@ function drawBoard(time) {
   for (const t of S.tiles) { hexPath(t.x, t.y, 1.22); cx.fill(); }
 
   const hl = highlights();
-  const sum = S.dice ? S.dice[0] + S.dice[1] : 0;
+  const lr = S.lastRoll, sum = lr ? lr.d[0] + lr.d[1] : 0;
 
   // 항구
   for (const p of S.ports) {
@@ -190,3 +190,37 @@ function onBoardClick(ev) {
   if (best) onPick(best[0], best[1]);
 }
 
+
+// 주사위를 굴리면 보드 가운데에 크게 보여 줌
+var DIE_PIPS = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, -1], [-1, 1], [1, 1]], 5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], 6: [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]] };
+function drawRollPopup(t) {
+  const lr = S.lastRoll;
+  if (!lr || !ui.rollAt) return;
+  const age = (t - ui.rollAt) / 1000, SHOW = ROLL_PAUSE / 1000;
+  if (age > SHOW) return;
+  const a = Math.min(1, age * 6, (SHOW - age) * 3);
+  const sum = lr.d[0] + lr.d[1], seven = sum === 7;
+  const u = Math.min(view.w, view.h) / 9, cxp = view.w / 2, cyp = view.h / 2;
+  const roll = Math.max(0, 1 - age * 4); // 처음 0.25초 동안 굴러가는 느낌
+  cx.save();
+  cx.globalAlpha = a;
+  cx.fillStyle = 'rgba(10,20,30,.78)';
+  const bw = u * 5.2, bh = u * 3.6;
+  cx.beginPath(); cx.roundRect(cxp - bw / 2, cyp - bh / 2, bw, bh, u * 0.4); cx.fill();
+  [-1, 1].forEach((side, i) => {
+    const v = roll > 0 ? 1 + Math.floor(Math.random() * 6) : lr.d[i];
+    const x = cxp + side * u * 1.1, y = cyp - u * 0.35, s = u * 1.6;
+    cx.save(); cx.translate(x, y); cx.rotate(roll * side * 1.2);
+    cx.fillStyle = seven ? '#ffd9d9' : '#fff';
+    cx.beginPath(); cx.roundRect(-s / 2, -s / 2, s, s, s * 0.18); cx.fill();
+    cx.fillStyle = '#222';
+    for (const [px, py] of DIE_PIPS[v]) { cx.beginPath(); cx.arc(px * s * 0.27, py * s * 0.27, s * 0.09, 0, 7); cx.fill(); }
+    cx.restore();
+  });
+  cx.textAlign = 'center'; cx.textBaseline = 'middle';
+  cx.fillStyle = seven ? '#ff8a7a' : '#ffd36b';
+  cx.font = `bold ${u * 0.7}px sans-serif`;
+  const who = S.players[lr.who] ? S.players[lr.who].name : '';
+  cx.fillText(roll > 0 ? '…' : `${who}: ${sum}${seven ? ' 도둑!' : ''}`, cxp, cyp + u * 1.15);
+  cx.restore();
+}

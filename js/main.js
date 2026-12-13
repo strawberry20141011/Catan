@@ -3,6 +3,7 @@
 var S = null, MY = 0, SPEED = 500;
 var ui = { mode: null, modalKey: null, tradeTab: 'bank', tradeWho: null, tradeDirty: false, lastToast: 0 };
 var botTimer = null, botActs = 0, botTurn = -1;
+var ROLL_PAUSE = 2200; // 주사위 결과를 보여 주는 시간(ms)
 var LOCAL_LEVELS = ['normal', 'normal', 'normal']; // 혼자 하기 봇 레벨
 
 function startLocal() {
@@ -116,8 +117,11 @@ function loop() {
     return; // 사람의 답을 기다림
   }
 
+  if (!S.players[S.cur].isBot) ui.pausedRoll = S.rollN; // 사람이 굴린 건 봇이 기다릴 필요 없음
   if (S.players[S.cur].isBot) {
-    const delay = S.phase === 'roll' ? SPEED * 1.4 : S.phase === 'setup' ? SPEED * 0.8 : SPEED;
+    let delay = S.phase === 'roll' ? SPEED * 1.4 : S.phase === 'setup' ? SPEED * 0.8 : SPEED;
+    // 방금 주사위를 굴렸으면 결과를 볼 수 있게 잠깐 멈춤 (봇 속도와 상관없이)
+    if (S.rollN && S.rollN !== ui.pausedRoll) { ui.pausedRoll = S.rollN; delay = Math.max(delay, ROLL_PAUSE); }
     botTimer = setTimeout(() => {
       if (botTurn !== S.turn) { botTurn = S.turn; botActs = 0; }
       const ok = ++botActs < 60 && botAct(S, S.cur);
@@ -131,6 +135,7 @@ function render() {
   syncMode();
   renderPanel();
   syncModals();
+  if (S.rollN && S.rollN !== ui.seenRoll) { ui.seenRoll = S.rollN; ui.rollAt = performance.now(); }
   if (S.toast && S.toast.to === MY && S.toast.n !== ui.lastToast) { ui.lastToast = S.toast.n; showToast(S.toast.text); }
 }
 

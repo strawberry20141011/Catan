@@ -108,3 +108,6 @@ button.on { background: #f0b53c; outline: 2px solid #fff; }
 .invited-msg { background: #f0b53c; color: #2a2018; border-radius: 14px; padding: 12px 20px; font-size: 18px; line-height: 1.5; }
 .invited #joinBtn { background: #f0b53c; font-size: 20px; }
 #inviteBack { color: #cfe0ea; font-size: 13px; }
+.rollby { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.1; }
+.rollby b { font-size: 22px; color: #f0b53c; }
+.rollby small { font-size: 11px; color: #cfc4ad; }
