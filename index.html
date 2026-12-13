@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <title>섬의 개척자</title>
-  <link rel="stylesheet" href="style.css?v=10">
+  <link rel="stylesheet" href="style.css?v=11">
 </head>
 <body>
   <div id="app">
@@ -44,14 +44,17 @@
       <div id="botLevels"></div>
       <button id="localBtn" class="big">혼자 하기 시작</button>
     </div>
+    <div id="inviteBox" class="invited-msg hidden"></div>
     <div class="online">
       <div class="lbl2">👥 친구와 온라인 대전</div>
       <input id="nameIn" maxlength="8" placeholder="내 이름">
       <button id="hostBtn" class="mid">방 만들기</button>
       <div class="row"><input id="codeIn" maxlength="4" placeholder="방 코드" style="width:110px;text-transform:uppercase"><button id="joinBtn" class="mid">방 들어가기</button></div>
+      <div id="joinMsg" class="tmsg"></div>
+      <a href="#" id="inviteBack" class="hidden">← 혼자 하기 / 방 만들기로 돌아가기</a>
     </div>
     <div id="titleMsg" class="tmsg"></div>
-    <div class="ver">버전 10 · 중계 서버 방식</div>
+    <div class="ver">버전 11 · 중계 서버 방식</div>
     <div class="howto">
       개척지 1점 · 도시 2점 · 최장 교역로 2점 · 최대 기사단 2점 · 승리 점수 카드 1점<br>
       7이 나오면 카드 8장 이상은 절반 버리고, 도둑을 옮겨 1장 훔칩니다.
@@ -73,14 +76,14 @@
     <button id="lobbyLeave">나가기</button>
   </div>
 
-  <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
-  <script src="js/board.js?v=10"></script>
-  <script src="js/rules.js?v=10"></script>
-  <script src="js/cards.js?v=10"></script>
-  <script src="js/bot.js?v=10"></script>
-  <script src="js/ui.js?v=10"></script>
-  <script src="js/panel.js?v=10"></script>
-  <script src="js/net.js?v=10"></script>
-  <script src="js/main.js?v=10"></script>
+  <script src="js/vendor/mqtt.min.js?v=11"></script>
+  <script src="js/board.js?v=11"></script>
+  <script src="js/rules.js?v=11"></script>
+  <script src="js/cards.js?v=11"></script>
+  <script src="js/bot.js?v=11"></script>
+  <script src="js/ui.js?v=11"></script>
+  <script src="js/panel.js?v=11"></script>
+  <script src="js/net.js?v=11"></script>
+  <script src="js/main.js?v=11"></script>
 </body>
 </html>

@@ -250,7 +250,7 @@ function showScreen(name) {
   $('title').classList.toggle('hidden', name !== 'title');
   $('lobby').classList.toggle('hidden', name !== 'lobby');
 }
-function titleMsg(t) { $('titleMsg').textContent = t; }
+function titleMsg(t) { $('titleMsg').textContent = t; if ($('joinMsg')) $('joinMsg').textContent = t; }
 function lobbyMsg(t) { $('lobbyMsg').textContent = t; }
 
 function titleInit() {
@@ -278,8 +278,23 @@ function titleInit() {
   $('lobbyStart').onclick = hostStart;
   $('lobbyLeave').onclick = () => location.reload();
   // 주소에 #방코드 가 있으면 미리 채움
+  // 초대 주소(#방코드)로 들어오면 들어가기 화면만 크게 보여 줌
   const h = location.hash.replace('#', '').toUpperCase();
-  if (/^[A-Z0-9]{4}$/.test(h)) $('codeIn').value = h;
+  if (/^[A-Z0-9]{4}$/.test(h)) {
+    $('codeIn').value = h;
+    $('title').classList.add('invited');
+    $('inviteBox').classList.remove('hidden');
+    $('inviteBox').innerHTML = `🎉 <b>${h}</b> 방에 초대받았어요!<br>이름을 넣고 <b>방 들어가기</b>를 누르세요`;
+    $('inviteBack').classList.remove('hidden');
+    setTimeout(() => $('nameIn').focus(), 100);
+  }
+  $('inviteBack').onclick = e => {
+    e.preventDefault();
+    history.replaceState(null, '', location.pathname);
+    $('title').classList.remove('invited');
+    $('inviteBox').classList.add('hidden'); $('inviteBack').classList.add('hidden');
+  };
+  $('nameIn').addEventListener('keydown', e => { if (e.key === 'Enter' && $('title').classList.contains('invited')) $('joinBtn').click(); });
 }
 
 function renderLobby() {

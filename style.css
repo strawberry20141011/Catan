@@ -102,3 +102,9 @@ button.on { background: #f0b53c; outline: 2px solid #fff; }
 .pl small { font-weight: 400; color: #cfc4ad; }
 .dev.vp { background: #c9962a; color: #2a2018; font-weight: 700; }
 .ver { font-size: 12px; color: #9fb8c8; }
+
+/* 초대 주소로 들어왔을 때 */
+.invited .local, .invited #hostBtn, .invited .howto, .invited #titleMsg, .invited > .row { display: none; }
+.invited-msg { background: #f0b53c; color: #2a2018; border-radius: 14px; padding: 12px 20px; font-size: 18px; line-height: 1.5; }
+.invited #joinBtn { background: #f0b53c; font-size: 20px; }
+#inviteBack { color: #cfe0ea; font-size: 13px; }
