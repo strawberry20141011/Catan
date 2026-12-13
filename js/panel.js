@@ -1,3 +1,4 @@
+var PUBLIC_URL = 'https://strawberry20141011.github.io/Catan/';
 // 옆 패널, 창(모달), 시작 화면·대기실
 function esc(t) { return String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 
@@ -298,7 +299,9 @@ function renderLobby() {
   document.querySelectorAll('[data-seat]').forEach(b => b.onclick = () => hostSetSeat(+b.dataset.seat, b.dataset.lv));
   $('lobbyStart').classList.toggle('hidden', !host);
   $('lobbyWait').classList.toggle('hidden', host);
-  const link = location.href.split('#')[0] + '#' + NET.code;
+  // 내 컴퓨터(localhost)에서 열었어도 친구에게는 인터넷 주소를 보냄
+  const base = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? PUBLIC_URL : location.href.split('#')[0];
+  const link = base + '#' + NET.code;
   $('lobbyLink').value = link;
   $('lobbyLink').onclick = () => $('lobbyLink').select();
   $('lobbyCopy').onclick = () => copyText(link);
