@@ -55,7 +55,7 @@ function renderPanel() {
 
 function phaseText() {
   if (S.phase === 'gameover') return `${S.players[S.winner].name} 승리!`;
-  if (S.offer) return `${pname(S, S.offer.from)} → ${pname(S, S.offer.to)} 거래 중…`;
+  if (S.offer) return `${pname(S, S.offer.from)} → ${S.offer.all ? '모두' : pname(S, S.offer.to)} 거래 중…`;
   if (S.phase === 'discard') return '카드 버리는 중…';
   return S.cur === MY ? '내 차례' : `${pname(S, S.cur)} 차례…`;
 }
@@ -96,8 +96,8 @@ function requiredModal() {
   if (S.phase === 'gameover') return 'gameover';
   if (S.players[MY].isBot) return null;
   if (S.phase === 'discard' && S.pendingDiscard[MY]) return 'discard';
-  if (S.offer && S.offer.to === MY) return 'offer';
-  if (S.offer && S.offer.from === MY && !S.players[S.offer.to].isBot) return 'waiting';
+  if (S.offer && offerTo(S.offer, MY)) return 'offer';
+  if (S.offer && S.offer.from === MY && (S.offer.all || !S.players[S.offer.to].isBot)) return 'waiting';
   if (S.phase === 'steal' && S.cur === MY) return 'steal';
   return null;
 }
@@ -105,11 +105,14 @@ function requiredModal() {
 function syncModals() {
   const need = requiredModal();
   if (need) {
-    if (ui.modalKey !== need) ({ gameover: modalGameOver, discard: modalDiscard, offer: modalOffer, waiting: modalWaiting, steal: modalSteal })[need]();
+    const key = need === 'waiting' && S.offer.all ? 'waiting' + S.offer.all.join() : need;
+    if (ui.modalKey !== need || ui.waitKey !== key) { ui.waitKey = key; ({ gameover: modalGameOver, discard: modalDiscard, offer: modalOffer, waiting: modalWaiting, steal: modalSteal })[need](); }
     return;
   }
+  const wasWaiting = ui.modalKey === 'waiting';
   if (FORCED_MODALS.includes(ui.modalKey)) closeModal();
   const myMain = S.cur === MY && S.phase === 'main' && !S.offer;
+  if (wasWaiting && myMain) { modalTrade('player'); return; } // 답이 오면 거래 창으로 돌아와 결과를 보여 줌
   if (ui.modalKey === 'trade') {
     if (!myMain) closeModal();
     else if (ui.tradeDirty) { ui.tradeDirty = false; modalTrade(ui.tradeTab); }
@@ -169,7 +172,7 @@ function modalSteal() {
 function modalOffer() {
   const o = S.offer, from = S.players[o.from], me = S.players[MY];
   const can = hasRes(me, o.get);
-  openModal(`<h2>🤝 ${esc(from.name)}의 거래 제안</h2>
+  openModal(`<h2>🤝 ${esc(from.name)}의 거래 제안${o.all ? ' (모두에게)' : ''}</h2>
     <div class="lbl">내가 받는 것</div><div style="font-size:22px">${resText(o.give)}</div>
     <div class="lbl">내가 주는 것</div><div style="font-size:22px">${resText(o.get)}</div>
     <div class="msg">${can ? '' : '줄 자원이 없습니다'}</div>
@@ -180,7 +183,8 @@ function modalOffer() {
 
 function modalWaiting() {
   const o = S.offer;
-  openModal(`<h2>🤝 ${esc(pname(S, o.to))}의 답을 기다리는 중…</h2>
+  const who = o.all ? o.all.map(i => pname(S, i)).join(', ') : pname(S, o.to);
+  openModal(`<h2>🤝 ${esc(who)}의 답을 기다리는 중…</h2>${o.all ? '<div>먼저 수락한 사람과 거래합니다</div>' : ''}
     <div class="lbl">내가 주는 것</div><div style="font-size:22px">${resText(o.give)}</div>
     <div class="lbl">내가 받는 것</div><div style="font-size:22px">${resText(o.get)}</div>
     <div class="btns"><button id="wcancel">제안 취소</button></div>`, 'waiting');
@@ -215,7 +219,6 @@ function modalTrade(tab) {
     if (ui.tradeTurn !== S.turn) { ui.tradeTurn = S.turn; ui.tradeGive = {}; ui.tradeGet = {}; }
     const give = ui.tradeGive, get = ui.tradeGet;
     for (const r of RES) if ((give[r] || 0) > me.hand[r]) give[r] = me.hand[r];
-    const bots = others.filter(p => p.isBot);
     const tr = S.tradeRes && S.tradeRes.turn === S.turn ? S.tradeRes.list : [];
     const resHtml = tr.length ? `<div class="lbl">이번 턴 거래 결과</div><div class="tres">${tr.slice().reverse().map(x =>
       `<div class="${x.ok ? 'ok' : 'no'}">${x.ok ? '✅' : '❌'} ${esc(pname(S, x.to))} · ${x.txt} · ${x.ok ? '성공' : '거절합니다'}</div>`).join('')}</div>` : '';
@@ -224,7 +227,7 @@ function modalTrade(tab) {
       <div class="lbl">내가 주는 것</div>${counterGrid('tgv', give, me.hand)}
       <div class="lbl">내가 받는 것</div>${counterGrid('tgt', get)}
       <div class="msg" id="tmsg"></div>${resHtml}
-      <div class="btns"><button id="tclose">닫기</button><button id="treset">초기화</button>${bots.length > 1 ? '<button id="tall">🤖 봇 모두에게</button>' : ''}<button class="primary" id="tok">제안하기</button></div>`, 'trade');
+      <div class="btns"><button id="tclose">닫기</button><button id="treset">초기화</button>${others.length > 1 ? '<button id="tall">🤝 모두에게</button>' : ''}<button class="primary" id="tok">제안하기</button></div>`, 'trade');
     const upd = () => document.querySelectorAll('#tw button').forEach(b => b.classList.toggle('on', +b.dataset.w === ui.tradeWho));
     document.querySelectorAll('#tw button').forEach(b => b.onclick = () => { ui.tradeWho = +b.dataset.w; upd(); });
     bindCounter('tgv', give, r => me.hand[r]);

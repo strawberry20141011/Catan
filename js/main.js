@@ -76,39 +76,53 @@ function proposeTrade(pi, to, give, get) {
 }
 
 // 봇에게 거래 제안. 결과는 거래 창에 계속 남도록 S.tradeRes에 적어 둠
+function recordTrade(to, ok, give, get) {
+  if (!S.tradeRes || S.tradeRes.turn !== S.turn) S.tradeRes = { turn: S.turn, list: [] };
+  S.tradeRes.list.push({ to, ok, txt: `${tradeStr(give)} → ${tradeStr(get)}` });
+  if (S.tradeRes.list.length > 8) S.tradeRes.list.shift();
+}
 function botTradeTry(pi, to, give, get, toast) {
   const t = S.players[to];
-  if (!S.tradeRes || S.tradeRes.turn !== S.turn) S.tradeRes = { turn: S.turn, list: [] };
   const ok = hasRes(t, get) && botAcceptsTrade(S, to, give, get, pi) && actPlayerTrade(S, pi, to, give, get);
-  const txt = `${tradeStr(give)} → ${tradeStr(get)}`;
-  S.tradeRes.list.push({ to, ok, txt });
-  if (S.tradeRes.list.length > 8) S.tradeRes.list.shift();
+  recordTrade(to, ok, give, get);
   if (!ok) log(S, `${t.name}: 거래 거절`);
   if (toast) notify(S, pi, ok ? `${t.name}: 좋아요! 거래 성공` : `${t.name}: 거절합니다`);
   return ok;
 }
 function tradeStr(o) { return RES.filter(r => o[r]).map(r => RES_ICON[r] + (o[r] > 1 ? '×' + o[r] : '')).join(''); }
 
-// 봇 모두에게 차례로 제안: 처음 받아 준 봇과 거래
+// 모두에게 제안: 봇은 바로 차례로 답하고, 아무도 안 받으면 사람들에게 동시에 보냄 (먼저 수락한 사람과 거래)
 function proposeAll(pi, give, get) {
   give = cleanRes(give); get = cleanRes(get);
   if (S.cur !== pi || S.phase !== 'main' || S.offer) return false;
   if (!Object.keys(give).length || !Object.keys(get).length || Object.keys(give).some(r => get[r])) return false;
   if (!hasRes(S.players[pi], give)) return false;
-  const bots = S.players.filter(p => p.isBot && p.id !== pi);
-  if (!bots.length) return false;
-  const hit = bots.find(b => botTradeTry(pi, b.id, give, get, false));
-  notify(S, pi, hit ? `${hit.name}: 좋아요! 거래 성공` : '봇 모두 거절했어요');
+  const others = S.players.filter(p => p.id !== pi);
+  if (others.length < 2) return false;
+  const hit = others.filter(p => p.isBot).find(b => botTradeTry(pi, b.id, give, get, false));
+  if (hit) { notify(S, pi, `${hit.name}: 좋아요! 거래 성공`); return true; }
+  const humans = others.filter(p => !p.isBot).map(p => p.id);
+  if (!humans.length) { notify(S, pi, '모두 거절했어요'); return true; }
+  S.offer = { from: pi, all: humans, give, get };
+  log(S, `${pname(S, pi)} → 모두: 🤝 거래 제안`);
   return true;
 }
 
+function offerTo(o, pi) { return o.all ? o.all.includes(pi) : o.to === pi; }
+
 function replyOffer(pi, yes) {
   const o = S.offer;
-  if (!o || o.to !== pi) return false;
-  S.offer = null;
+  if (!o || !offerTo(o, pi)) return false;
   const name = pname(S, pi);
-  if (yes && actPlayerTrade(S, o.from, o.to, o.give, o.get)) notify(S, o.from, `${name}: 수락! 거래 성공`);
-  else { log(S, `${name}: 거래 거절`); notify(S, o.from, `${name}: 거절합니다`); }
+  const ok = yes && actPlayerTrade(S, o.from, pi, o.give, o.get);
+  if (S.players[o.from] && !S.players[o.from].isBot) recordTrade(pi, ok, o.give, o.get);
+  if (ok) { S.offer = null; notify(S, o.from, `${name}: 수락! 거래 성공`); return true; }
+  log(S, `${name}: 거래 거절`);
+  if (o.all) {
+    o.all = o.all.filter(i => i !== pi);
+    if (o.all.length) return true; // 다른 사람의 답을 기다림
+    S.offer = null; notify(S, o.from, '모두 거절했어요');
+  } else { S.offer = null; notify(S, o.from, `${name}: 거절합니다`); }
   return true;
 }
 
@@ -129,8 +143,10 @@ function loop() {
   }
   if (S.offer) {
     const o = S.offer;
-    if (S.players[o.to].isBot) { // 받을 사람이 봇(끊긴 사람 포함)이면 바로 답
-      replyOffer(o.to, botAcceptsTrade(S, o.to, o.give, o.get, o.from));
+    // 받을 사람이 봇(끊긴 사람 포함)이면 바로 답
+    const botTo = o.all ? o.all.find(i => S.players[i].isBot) : (S.players[o.to].isBot ? o.to : undefined);
+    if (botTo !== undefined) {
+      replyOffer(botTo, hasRes(S.players[botTo], o.get) && botAcceptsTrade(S, botTo, o.give, o.get, o.from));
       return loop();
     }
     return; // 사람의 답을 기다림
