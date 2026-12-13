@@ -299,6 +299,25 @@ function renderLobby() {
   $('lobbyStart').classList.toggle('hidden', !host);
   $('lobbyWait').classList.toggle('hidden', host);
   const link = location.href.split('#')[0] + '#' + NET.code;
-  $('lobbyLink').textContent = link;
-  $('lobbyCopy').onclick = () => { navigator.clipboard.writeText(link).then(() => showToast('초대 주소를 복사했어요'), () => { }); };
+  $('lobbyLink').value = link;
+  $('lobbyLink').onclick = () => $('lobbyLink').select();
+  $('lobbyCopy').onclick = () => copyText(link);
+  // 휴대폰: 공유 창으로 카톡 등에 바로 보내기
+  $('lobbyShare').classList.toggle('hidden', !navigator.share);
+  $('lobbyShare').onclick = () => navigator.share({ title: '섬의 개척자', text: `섬의 개척자 같이 하자! 방 코드 ${NET.code}`, url: link }).catch(() => { });
+}
+
+// 복사: 클립보드 → 옛날 방식 → 직접 복사 안내 순서로 시도
+function copyText(text) {
+  const ok = () => showToast('초대 주소를 복사했어요');
+  const old = () => {
+    const box = $('lobbyLink');
+    box.focus(); box.select(); box.setSelectionRange(0, text.length);
+    let done = false;
+    try { done = document.execCommand('copy'); } catch (e) { }
+    if (done) ok();
+    else showToast('주소를 길게 눌러(또는 Ctrl+C) 직접 복사하세요');
+  };
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(ok, old);
+  else old();
 }

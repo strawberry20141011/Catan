@@ -61,7 +61,10 @@
     <h2>대기실</h2>
     <div>방 코드</div>
     <div id="lobbyCode" class="code"></div>
-    <div class="invite">친구에게 방 코드나 이 주소를 보내세요<br><span id="lobbyLink"></span> <button id="lobbyCopy">복사</button></div>
+    <div class="invite">친구에게 방 코드나 이 주소를 보내세요
+      <input id="lobbyLink" readonly>
+      <div class="row"><button id="lobbyCopy">📋 주소 복사</button><button id="lobbyShare" class="hidden">📤 공유하기 (카톡 등)</button></div>
+    </div>
     <div id="lobbySeats"></div>
     <button id="lobbyStart" class="big">게임 시작</button>
     <div id="lobbyWait">방장이 시작하기를 기다리는 중…</div>

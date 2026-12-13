@@ -84,8 +84,9 @@ button.on { background: #f0b53c; outline: 2px solid #fff; }
 .tmsg { min-height: 1.3em; color: #ffd27a; font-weight: 700; max-width: 90vw; }
 .code { font-size: 54px; font-weight: 800; letter-spacing: 10px; color: #f0b53c; }
 .invite { font-size: 13px; color: #cfe0ea; }
-.invite span { user-select: all; }
-.invite button { padding: 2px 10px; font-size: 13px; }
+#lobbyLink { display: block; width: min(420px, 90vw); margin: 6px auto; font-size: 14px; padding: 6px 8px; }
+.invite .row { justify-content: center; }
+.invite button { padding: 6px 14px; font-size: 14px; }
 #lobbySeats { display: flex; flex-direction: column; gap: 6px; width: min(470px, 94vw); }
 .seat { background: rgba(0,0,0,.3); border-left: 8px solid; border-radius: 8px; padding: 8px 12px; text-align: left; display: flex; gap: 10px; align-items: center; }
 .seat button { padding: 4px 10px; }
