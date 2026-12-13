@@ -1,7 +1,7 @@
 // 게임 흐름: 행동 보내기, 봇 차례 진행, 화면 갱신
 // 혼자 하기·방장은 행동을 바로 실행하고, 친구는 방장에게 보낸다
 var S = null, MY = 0, SPEED = 500;
-var ui = { mode: null, modalKey: null, tradeTab: 'bank', tradeWho: null, tradeDirty: false, lastToast: 0 };
+var ui = { mode: null, modalKey: null, tradeTab: 'bank', tradeWho: null, tradeDirty: false, tradeGive: {}, tradeGet: {}, lastToast: 0 };
 var botTimer = null, botActs = 0, botTurn = -1;
 var ROLL_PAUSE = 2200; // 주사위 결과를 보여 주는 시간(ms)
 var LOCAL_LEVELS = ['normal', 'normal', 'normal']; // 혼자 하기 봇 레벨
@@ -48,6 +48,7 @@ function applyAction(pi, a) {
     case 'discard': return actDiscard(S, pi, a.cards || {});
     case 'bank': return actBankTrade(S, pi, a.give, a.get);
     case 'propose': return proposeTrade(pi, a.to, a.give || {}, a.get || {});
+    case 'proposeAll': return proposeAll(pi, a.give || {}, a.get || {});
     case 'reply': return replyOffer(pi, !!a.yes);
     case 'cancelOffer':
       if (S.offer && S.offer.from === pi) { S.offer = null; log(S, `${pname(S, pi)}: 거래 제안 취소`); return true; }
@@ -68,18 +69,36 @@ function proposeTrade(pi, to, give, get) {
   if (!Object.keys(give).length || !Object.keys(get).length || Object.keys(give).some(r => get[r])) return false;
   if (!hasRes(S.players[pi], give)) return false;
   const t = S.players[to];
-  if (t.isBot) {
-    if (hasRes(t, get) && botAcceptsTrade(S, to, give, get, pi)) {
-      actPlayerTrade(S, pi, to, give, get);
-      notify(S, pi, `${t.name}: 좋아요! 거래 성공`);
-    } else {
-      log(S, `${t.name}: 거래 거절`);
-      notify(S, pi, `${t.name}: 거절합니다`);
-    }
-    return true;
-  }
+  if (t.isBot) { botTradeTry(pi, to, give, get, true); return true; }
   S.offer = { from: pi, to, give, get };
   log(S, `${pname(S, pi)} → ${t.name}: 🤝 거래 제안`);
+  return true;
+}
+
+// 봇에게 거래 제안. 결과는 거래 창에 계속 남도록 S.tradeRes에 적어 둠
+function botTradeTry(pi, to, give, get, toast) {
+  const t = S.players[to];
+  if (!S.tradeRes || S.tradeRes.turn !== S.turn) S.tradeRes = { turn: S.turn, list: [] };
+  const ok = hasRes(t, get) && botAcceptsTrade(S, to, give, get, pi) && actPlayerTrade(S, pi, to, give, get);
+  const txt = `${tradeStr(give)} → ${tradeStr(get)}`;
+  S.tradeRes.list.push({ to, ok, txt });
+  if (S.tradeRes.list.length > 8) S.tradeRes.list.shift();
+  if (!ok) log(S, `${t.name}: 거래 거절`);
+  if (toast) notify(S, pi, ok ? `${t.name}: 좋아요! 거래 성공` : `${t.name}: 거절합니다`);
+  return ok;
+}
+function tradeStr(o) { return RES.filter(r => o[r]).map(r => RES_ICON[r] + (o[r] > 1 ? '×' + o[r] : '')).join(''); }
+
+// 봇 모두에게 차례로 제안: 처음 받아 준 봇과 거래
+function proposeAll(pi, give, get) {
+  give = cleanRes(give); get = cleanRes(get);
+  if (S.cur !== pi || S.phase !== 'main' || S.offer) return false;
+  if (!Object.keys(give).length || !Object.keys(get).length || Object.keys(give).some(r => get[r])) return false;
+  if (!hasRes(S.players[pi], give)) return false;
+  const bots = S.players.filter(p => p.isBot && p.id !== pi);
+  if (!bots.length) return false;
+  const hit = bots.find(b => botTradeTry(pi, b.id, give, get, false));
+  notify(S, pi, hit ? `${hit.name}: 좋아요! 거래 성공` : '봇 모두 거절했어요');
   return true;
 }
 

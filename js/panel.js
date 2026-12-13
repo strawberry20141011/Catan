@@ -211,27 +211,37 @@ function modalTrade(tab) {
   } else {
     const others = S.players.filter(p => p.id !== MY);
     if (ui.tradeWho === null || !others.some(p => p.id === ui.tradeWho)) ui.tradeWho = others[0].id;
-    const give = {}, get = {};
+    // 거절당해도 고른 자원이 그대로 남음 (가진 것보다 많으면 줄임)
+    if (ui.tradeTurn !== S.turn) { ui.tradeTurn = S.turn; ui.tradeGive = {}; ui.tradeGet = {}; }
+    const give = ui.tradeGive, get = ui.tradeGet;
+    for (const r of RES) if ((give[r] || 0) > me.hand[r]) give[r] = me.hand[r];
+    const bots = others.filter(p => p.isBot);
+    const tr = S.tradeRes && S.tradeRes.turn === S.turn ? S.tradeRes.list : [];
+    const resHtml = tr.length ? `<div class="lbl">이번 턴 거래 결과</div><div class="tres">${tr.slice().reverse().map(x =>
+      `<div class="${x.ok ? 'ok' : 'no'}">${x.ok ? '✅' : '❌'} ${esc(pname(S, x.to))} · ${x.txt} · ${x.ok ? '성공' : '거절합니다'}</div>`).join('')}</div>` : '';
     openModal(`<h2>거래</h2>${tabs}
       <div class="lbl">상대</div><div class="pick" id="tw">${others.map(p => `<button data-w="${p.id}" style="border-left:6px solid ${p.color}">${p.isBot ? '🤖' : '🙂'} ${esc(p.name)} (🂠${handCount(p)})</button>`).join('')}</div>
       <div class="lbl">내가 주는 것</div>${counterGrid('tgv', give, me.hand)}
       <div class="lbl">내가 받는 것</div>${counterGrid('tgt', get)}
-      <div class="msg" id="tmsg"></div>
-      <div class="btns"><button id="tclose">닫기</button><button class="primary" id="tok">제안하기</button></div>`, 'trade');
+      <div class="msg" id="tmsg"></div>${resHtml}
+      <div class="btns"><button id="tclose">닫기</button><button id="treset">초기화</button>${bots.length > 1 ? '<button id="tall">🤖 봇 모두에게</button>' : ''}<button class="primary" id="tok">제안하기</button></div>`, 'trade');
     const upd = () => document.querySelectorAll('#tw button').forEach(b => b.classList.toggle('on', +b.dataset.w === ui.tradeWho));
     document.querySelectorAll('#tw button').forEach(b => b.onclick = () => { ui.tradeWho = +b.dataset.w; upd(); });
     bindCounter('tgv', give, r => me.hand[r]);
     bindCounter('tgt', get, () => 7);
     upd();
-    $('tok').onclick = () => {
+    const go = all => {
       const g = {}, t = {};
       for (const r of RES) { if (give[r]) g[r] = give[r]; if (get[r]) t[r] = get[r]; }
       if (!Object.keys(g).length || !Object.keys(t).length) { $('tmsg').textContent = '주는 것과 받는 것을 둘 다 고르세요'; return; }
       if (Object.keys(g).some(r => t[r])) { $('tmsg').textContent = '같은 자원을 주고받을 수 없습니다'; return; }
       ui.tradeDirty = true;
-      $('tok').disabled = true;
-      send({ t: 'propose', to: ui.tradeWho, give: g, get: t });
+      $('tok').disabled = true; if ($('tall')) $('tall').disabled = true;
+      send(all ? { t: 'proposeAll', give: g, get: t } : { t: 'propose', to: ui.tradeWho, give: g, get: t });
     };
+    $('tok').onclick = () => go(false);
+    if ($('tall')) $('tall').onclick = () => go(true);
+    $('treset').onclick = () => { ui.tradeGive = {}; ui.tradeGet = {}; modalTrade('player'); };
   }
   document.querySelectorAll('#modalBox [data-tab]').forEach(b => b.onclick = () => modalTrade(b.dataset.tab));
   $('tclose').onclick = () => { closeModal(); render(); };

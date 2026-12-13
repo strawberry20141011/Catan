@@ -111,3 +111,5 @@ button.on { background: #f0b53c; outline: 2px solid #fff; }
 .rollby { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.1; }
 .rollby b { font-size: 22px; color: #f0b53c; }
 .rollby small { font-size: 11px; color: #cfc4ad; }
+.tres { max-height: 120px; overflow-y: auto; font-size: 13px; text-align: left; background: rgba(0,0,0,.15); border-radius: 8px; padding: 6px 10px; }
+.tres .ok { color: #2e7d32; font-weight: 700; } .tres .no { color: #a33; }
